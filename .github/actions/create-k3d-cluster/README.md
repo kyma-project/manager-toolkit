@@ -25,7 +25,7 @@ A GitHub action that creates a local k3d Kubernetes cluster suitable for integra
 ### Without a restricted registry
 
 ```yaml
-- uses: actions/checkout@v4
+- uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
 - uses: kyma-project/manager-toolkit/.github/actions/create-k3d-cluster@main
 ```
@@ -33,7 +33,7 @@ A GitHub action that creates a local k3d Kubernetes cluster suitable for integra
 ### With a restricted registry
 
 ```yaml
-- uses: actions/checkout@v4
+- uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
 - uses: kyma-project/manager-toolkit/.github/actions/create-k3d-cluster@main
   with:
