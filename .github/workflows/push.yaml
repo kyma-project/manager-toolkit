@@ -8,13 +8,11 @@ jobs:
   tag-commit:
     name: Create tag for commit
     runs-on: ubuntu-latest
-    environment: secrets
 
-    steps: 
+    steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         fetch-depth: 2
-        token: ${{ secrets.BOT_TOKEN }}
     
     - name: Check if only self dependencies changed
       id: skip-check
@@ -63,11 +61,23 @@ jobs:
         echo "Tags: ${TAGS}"
         echo "TAGS=${TAGS}" >> $GITHUB_OUTPUT
         
-    - name: Create and push tags
+    - name: Report tags to create
       if: steps.skip-check.outputs.SKIP_TAG == 'false'
       run: |
-        for TAG in ${{ steps.calculate-tag.outputs.TAGS }}; do
-          echo "Creating and pushing tag: $TAG"
-          git tag -f $TAG
-          git push origin $TAG
-        done
+        # Branch protection on main blocks pushing tags directly from CI, so
+        # this workflow no longer creates or pushes tags. Instead it reports
+        # the tags that should be created, in the job summary, for a
+        # maintainer to create manually (or via an allowed automation).
+        {
+          echo "## Tags to create"
+          echo ""
+          echo "Automated tag push is disabled (branch protection blocks it)."
+          echo "Create the following tags for commit \`${{ github.sha }}\` manually:"
+          echo ""
+          echo '```bash'
+          for TAG in ${{ steps.calculate-tag.outputs.TAGS }}; do
+            echo "git tag ${TAG} ${{ github.sha }}"
+          done
+          echo "git push origin ${{ steps.calculate-tag.outputs.TAGS }}"
+          echo '```'
+        } >> "$GITHUB_STEP_SUMMARY"
