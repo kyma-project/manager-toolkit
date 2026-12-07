@@ -61,23 +61,61 @@ jobs:
         echo "Tags: ${TAGS}"
         echo "TAGS=${TAGS}" >> $GITHUB_OUTPUT
         
-    - name: Report tags to create
+    - name: Report tags and dependency bump instructions
       if: steps.skip-check.outputs.SKIP_TAG == 'false'
+      env:
+        TAGS: ${{ steps.calculate-tag.outputs.TAGS }}
+        COMMIT_SHA: ${{ github.sha }}
       run: |
-        # Branch protection on main blocks pushing tags directly from CI, so
-        # this workflow no longer creates or pushes tags. Instead it reports
-        # the tags that should be created, in the job summary, for a
-        # maintainer to create manually (or via an allowed automation).
+        # Branch protection on main blocks pushing tags and commits directly
+        # from CI, so this workflow no longer creates tags, bumps internal
+        # dependencies, or pushes anything. Instead it writes two procedures
+        # to the job summary for a maintainer to run after the push:
+        #   1. how to create the version tags for this commit
+        #   2. how to bump internal module dependencies and open a PR
         {
-          echo "## Tags to create"
+          echo "## Release this commit"
           echo ""
-          echo "Automated tag push is disabled (branch protection blocks it)."
-          echo "Create the following tags for commit \`${{ github.sha }}\` manually:"
+          echo "Automated tag push and dependency bumps are disabled: branch"
+          echo "protection on \`main\` blocks direct pushes from CI. Run the"
+          echo "procedures below manually after this commit is on \`main\`."
+          echo ""
+          echo "Commit: \`${COMMIT_SHA}\`"
+          echo ""
+
+          echo "### 1. Create the version tags"
+          echo ""
+          echo "Create each tag at the exact commit and push them to the source repository:"
           echo ""
           echo '```bash'
-          for TAG in ${{ steps.calculate-tag.outputs.TAGS }}; do
-            echo "git tag ${TAG} ${{ github.sha }}"
+          echo "git fetch upstream ${COMMIT_SHA}"
+          for TAG in ${TAGS}; do
+            echo "git tag ${TAG} ${COMMIT_SHA}"
           done
-          echo "git push origin ${{ steps.calculate-tag.outputs.TAGS }}"
+          echo "git push upstream ${TAGS}"
           echo '```'
+          echo ""
+
+          echo "### 2. Bump internal module dependencies and open a PR"
+          echo ""
+          echo "Only \`installation/chart\` depends on another internal module"
+          echo "(\`installation/base\`). If \`installation/base\` was tagged above,"
+          echo "update the dependent module to the new tag, then open a PR to"
+          echo "\`main\` (do not push to \`main\` directly):"
+          echo ""
+          echo '```bash'
+          echo "git switch -c chore/bump-internal-deps-${COMMIT_SHA}"
+          echo "cd installation/chart"
+          echo "# use the installation/base tag created in step 1, for example:"
+          echo "go get github.com/kyma-project/manager-toolkit/installation/base@<installation/base tag>"
+          echo "go mod tidy"
+          echo "cd ../.."
+          echo "git commit -am 'chore: bump internal installation/base dependency'"
+          echo "git push origin chore/bump-internal-deps-${COMMIT_SHA}"
+          echo "gh pr create --repo kyma-project/manager-toolkit --base main \\"
+          echo "  --title 'chore: bump internal dependencies' \\"
+          echo "  --body 'Bump internal module dependencies after tagging ${COMMIT_SHA}.'"
+          echo '```'
+          echo ""
+          echo "If \`installation/base\` was not tagged, there is nothing to bump."
         } >> "$GITHUB_STEP_SUMMARY"
