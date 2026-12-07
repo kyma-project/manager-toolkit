@@ -53,7 +53,14 @@ logging             →  go.uber.org/zap, go-logr, k8s.io/klog/v2, fsnotify
 
 ### Versioning
 
-On every push to `main`, a CI job creates Git tags in the format `v0.YYMMDD.HHMMSS-<hash>`. For each changed submodule (e.g. `installation/chart`), an additional module-scoped tag is created: `installation/chart/v0.YYMMDD.HHMMSS-<hash>`. This means consumers pin to module-specific tags, not the repo root tag.
+Versions are Git tags in the format `v0.YYMMDD.HHMMSS-<hash>`. For each changed submodule (e.g. `installation/chart`), an additional module-scoped tag is created: `installation/chart/v0.YYMMDD.HHMMSS-<hash>`. Consumers pin to module-specific tags, not the repo root tag.
+
+Branch protection on `main` blocks direct pushes from CI, so the `push` workflow no longer creates tags or bumps dependencies itself. On every push to `main` it computes what is needed and writes two procedures to the GitHub Actions job summary.
+
+After merging a PR to `main`, open the workflow run and follow its job summary:
+
+1. Create and push the version tags listed in the summary (`git tag <tag> <sha>` then `git push upstream <tags>`).
+2. If `installation/base` was tagged, create a second PR that bumps the dependent module: in `installation/chart`, run `go get github.com/kyma-project/manager-toolkit/installation/base@<new tag>` and `go mod tidy`, then open a PR to `main` on a `chore/bump-internal-deps-<sha>` branch. Do not push the bump to `main` directly.
 
 ## Load Testing Tool
 
