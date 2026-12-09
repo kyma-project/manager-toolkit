@@ -38,11 +38,12 @@ jobs:
         include:
           - language: actions
             build-mode: none
-          # build-mode: none extracts Go without compiling, which handles this
-          # repository's independent nested modules (logging, installation/base,
-          # installation/chart) without a go.work file or a root build.
+          # Go requires autobuild or manual (build-mode: none is not supported
+          # for Go). This repository has no root Go code; all packages live in
+          # independent nested modules, so each is built explicitly in the
+          # manual build step below.
           - language: go
-            build-mode: none
+            build-mode: manual
 
     steps:
       - name: Checkout repository
@@ -54,6 +55,21 @@ jobs:
           languages: ${{ matrix.language }}
           build-mode: ${{ matrix.build-mode }}
           config-file: .github/codeql/codeql-config.yaml
+
+      - name: Set up Go
+        if: matrix.build-mode == 'manual'
+        uses: ./.github/actions/setup-go
+
+      - name: Build Go modules for CodeQL
+        if: matrix.build-mode == 'manual'
+        shell: bash
+        run: |
+          set -euo pipefail
+          for module in logging installation/base installation/chart .github/actions/test-rbac-propagation; do
+            echo "::group::go build ./... in ${module}"
+            (cd "${module}" && go build ./...)
+            echo "::endgroup::"
+          done
 
       - name: Perform CodeQL Analysis
         uses: github/codeql-action/analyze@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
