@@ -1,0 +1,9 @@
+name: "CodeQL configuration"
+
+paths-ignore:
+  - "**/zz_generated*.go"
+  - "**/testdata/**"
+  - "tools/load/**"
+
+queries:
+  - uses: security-extended
