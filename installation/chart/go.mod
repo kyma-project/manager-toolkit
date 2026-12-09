@@ -3,7 +3,7 @@ module github.com/kyma-project/manager-toolkit/installation/chart
 go 1.26.0
 
 require (
-	github.com/kyma-project/manager-toolkit/installation/base v0.260521.143230-2b28ea6
+	github.com/kyma-project/manager-toolkit/installation/base v0.261209.143115-e4deab9
 	github.com/pkg/errors v0.9.1
 	github.com/stretchr/testify v1.12.1
 	go.uber.org/zap v1.28.0
